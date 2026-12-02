@@ -21,3 +21,10 @@ export function fmtQuarterHours(hours: number): string {
   const rounded = Math.round(Math.max(0, hours) * 4) / 4;
   return String(rounded);
 }
+
+/** 135 → "2 hrs, 15 min" — the section "Today: … out of …" counters. */
+export function fmtHrsMin(totalMinutes: number): string {
+  const hrs = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  return `${hrs} ${hrs === 1 ? "hr" : "hrs"}, ${mins} min`;
+}

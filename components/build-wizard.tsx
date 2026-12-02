@@ -7,7 +7,9 @@ import { toast } from "sonner";
 import { formatEndOfDay12h, parseTimeOnDate } from "@/lib/daily-plan";
 import { saveDayInputsPartial } from "@/lib/actions";
 import { markPreferTodayOverDropLanding } from "@/lib/nav-client";
-import { buildCounterGroups } from "@/lib/counter-groups";
+import { buildCounterGroups, UNASSIGNED_AREA_KEY } from "@/lib/counter-groups";
+import { fmtHrsMin } from "@/lib/format-hours";
+import { MAINT_GROUP_LABELS, maintGroupFor } from "@/lib/maint-groups";
 import { DropTriageRow } from "@/components/drop-triage-row";
 import { EditableText } from "@/components/editable-text";
 import { NewCounterItemRow } from "@/components/new-counter-item-row";
@@ -323,6 +325,36 @@ function ReviewStep({
     return sum;
   }, [onTodayIds, minutesById]);
 
+  // Same top-level sections as the Maint Tasks page: Urgent, then General
+  // Life, then Business & Creative, with buildings nested underneath. The two
+  // maintenance sections carry a live "Today: … out of …" counter.
+  const sections = useMemo(() => {
+    const defs = [
+      { key: "urgent", title: "Urgent", counter: false },
+      {
+        key: "general",
+        title: `${MAINT_GROUP_LABELS.general} Tasks`,
+        counter: true,
+      },
+      {
+        key: "business",
+        title: `${MAINT_GROUP_LABELS.business} Tasks`,
+        counter: true,
+      },
+    ];
+    const sectionOf = (groupKey: string) =>
+      groupKey === "urgent"
+        ? "urgent"
+        : (maintGroupFor(groupKey === UNASSIGNED_AREA_KEY ? null : groupKey) ??
+          "general");
+    return defs
+      .map((d) => ({
+        ...d,
+        groups: groups.filter((g) => sectionOf(g.key) === d.key),
+      }))
+      .filter((d) => d.groups.length > 0);
+  }, [groups]);
+
   function handleToggle(id: string, next: boolean) {
     setOnTodayIds((prev) => {
       const copy = new Set(prev);
@@ -354,18 +386,43 @@ function ReviewStep({
           Nothing on Maint Tasks right now.
         </p>
       ) : (
-        groups.map((g) => (
-          <MaintGroup key={g.key} title={g.title} color={g.color}>
-            {g.items.map((it) => (
-              <Row
-                key={it.id}
-                item={it}
-                on={onTodayIds.has(it.id)}
-                onToggle={handleToggle}
-              />
-            ))}
-          </MaintGroup>
-        ))
+        sections.map((sec) => {
+          const all = sec.groups.flatMap((g) => g.items);
+          const sum = (list: Item[]) =>
+            list.reduce((t, it) => t + (it.minutes ?? 0), 0);
+          const todayMin = sum(all.filter((it) => onTodayIds.has(it.id)));
+          return (
+            <div key={sec.key} className="mt-8">
+              <div className="border-paper-line flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b-2 pb-2">
+                <h2 className="serif-h text-brass text-[22px] leading-tight md:text-[26px]">
+                  {sec.title}
+                </h2>
+                {sec.counter ? (
+                  <span className="text-ink-mute font-mono text-[12px] tracking-wider tabular-nums">
+                    {`Today: ${fmtHrsMin(todayMin)} out of ${fmtHrsMin(sum(all))}`}
+                  </span>
+                ) : null}
+              </div>
+              {sec.groups.map((g) => (
+                <MaintGroup
+                  key={g.key}
+                  title={g.title}
+                  color={g.color}
+                  hideTitle={sec.key === "urgent"}
+                >
+                  {g.items.map((it) => (
+                    <Row
+                      key={it.id}
+                      item={it}
+                      on={onTodayIds.has(it.id)}
+                      onToggle={handleToggle}
+                    />
+                  ))}
+                </MaintGroup>
+              ))}
+            </div>
+          );
+        })
       )}
     </Step>
   );
@@ -428,23 +485,27 @@ function Row({
 function MaintGroup({
   title,
   color,
+  hideTitle,
   children,
 }: {
   title: string;
   color?: string;
+  hideTitle?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div className="mt-5">
-      <h3
-        className={clsx(
-          "font-mono text-[14px] font-semibold tracking-[0.16em] uppercase",
-          !color && "text-ink-mute",
-        )}
-        style={color ? { color } : undefined}
-      >
-        — {title} —
-      </h3>
+      {hideTitle ? null : (
+        <h3
+          className={clsx(
+            "font-mono text-[14px] font-semibold tracking-[0.16em] uppercase",
+            !color && "text-ink-mute",
+          )}
+          style={color ? { color } : undefined}
+        >
+          — {title} —
+        </h3>
+      )}
       <div className="mt-2 space-y-2">{children}</div>
     </div>
   );

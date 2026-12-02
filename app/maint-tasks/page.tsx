@@ -15,7 +15,7 @@ import type { SortableItem } from "@/components/sortable-list";
 import { TodayToggle } from "@/components/today-toggle";
 import { CounterDoneButton } from "@/components/counter-done-button";
 import { DeleteItemButton } from "@/components/delete-item-button";
-import { fmtHoursFromMinutes } from "@/lib/format-hours";
+import { fmtHoursFromMinutes, fmtHrsMin } from "@/lib/format-hours";
 import type { Item } from "@/lib/types";
 import {
   MAINT_GROUP_LABELS,
@@ -61,13 +61,6 @@ const VALID_FILTERS: readonly Filter[] = [
 
 function sumMinutes(items: Item[]): number {
   return items.reduce((sum, item) => sum + (item.minutes ?? 0), 0);
-}
-
-// "2 hrs, 15 minutes" for the section headings' Today counter.
-function formatHrsMin(totalMinutes: number): string {
-  const hrs = Math.floor(totalMinutes / 60);
-  const mins = totalMinutes % 60;
-  return `${hrs} ${hrs === 1 ? "hr" : "hrs"}, ${mins} min`;
 }
 
 function formatMinutesShort(totalMinutes: number): string {
@@ -155,7 +148,7 @@ export default async function CounterPage({
   for (const [key, t] of Object.entries(sectionTotals)) {
     if (key === "urgent") continue;
     sectionStats[key] =
-      `Today: ${formatHrsMin(t.today)} out of ${formatHrsMin(t.total)}`;
+      `Today: ${fmtHrsMin(t.today)} out of ${fmtHrsMin(t.total)}`;
   }
 
   const boxOpts = buildings.map((b) => ({ key: b.key, label: b.label }));
