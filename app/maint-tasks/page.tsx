@@ -67,7 +67,7 @@ function sumMinutes(items: Item[]): number {
 function formatHrsMin(totalMinutes: number): string {
   const hrs = Math.floor(totalMinutes / 60);
   const mins = totalMinutes % 60;
-  return `${hrs} ${hrs === 1 ? "hr" : "hrs"}, ${mins} ${mins === 1 ? "minute" : "minutes"}`;
+  return `${hrs} ${hrs === 1 ? "hr" : "hrs"}, ${mins} min`;
 }
 
 function formatMinutesShort(totalMinutes: number): string {
