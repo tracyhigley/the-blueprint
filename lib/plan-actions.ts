@@ -230,6 +230,27 @@ export async function setMonthPick(projectId: string, on: boolean) {
   revalidatePath("/this-month");
 }
 
+// ─── Today's Project Focus (settings.project_focus) ─────────────────────────
+
+export async function setProjectFocus(projectId: string | null) {
+  const { sb } = await requireUser();
+  const blueprintId = await currentBlueprintId();
+  if (!blueprintId) throw new Error("No blueprint");
+  if (projectId) {
+    const projects = await getProjects();
+    const p = projects.find((x) => x.id === projectId);
+    if (!p || (p.phase !== "building" && p.phase !== "planning")) {
+      throw new Error("Only Under Construction or Planning projects can be the focus.");
+    }
+  }
+  const { error } = await sb.from("settings").upsert({
+    blueprint_id: blueprintId,
+    project_focus: projectId ? { date: todayYmd(), id: projectId } : null,
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/");
+}
+
 // ─── Spreadsheet download (All Plans page) ──────────────────────────────────
 // Every project in every building, one row each, as CSV text. Read-only: the
 // button turns the returned text into a file in the browser.

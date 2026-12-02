@@ -3,6 +3,7 @@
 
 import { supabaseServer } from "./supabase/server";
 import { normalizeMonthPicks } from "./month-picks";
+import { normalizeProjectFocus } from "./project-focus";
 import { normalizePlan, type TenDayPlan } from "./ten-day-plan";
 import type {
   ProjectPhase,
@@ -173,4 +174,15 @@ export async function getMonthPicks(month: string): Promise<string[]> {
     .select("month_picks")
     .maybeSingle();
   return normalizeMonthPicks(data?.month_picks, month);
+}
+
+// The project chosen as Today's Project Focus for the given day, or null.
+export async function getProjectFocus(today: string): Promise<string | null> {
+  if (!envReady()) return null;
+  const sb = await supabaseServer();
+  const { data } = await sb
+    .from("settings")
+    .select("project_focus")
+    .maybeSingle();
+  return normalizeProjectFocus(data?.project_focus, today);
 }

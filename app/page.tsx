@@ -1,6 +1,6 @@
 // The Docket — today's tasks, grouped into four cards (The Wellness Center,
 // General Life Maintenance, Business & Creative Maintenance, Currently Under
-// Construction). App home.
+// Construction → now Today's Project Focus). App home.
 //
 // If today's day_inputs row hasn't been built yet, show a single calm
 // "Build my day" entry. Once she's been through the wizard, show the cards.
@@ -14,12 +14,13 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getItemsByBox, getDayInputs } from "@/lib/data";
 import { getBuildings } from "@/lib/categories";
-import { getProjects } from "@/lib/projects";
+import { getProjectFocus, getProjects } from "@/lib/projects";
 import { maintGroupFor } from "@/lib/maint-groups";
 import {
-  underConstructionGroups,
+  projectFocusGroup,
   underConstructionMinutes,
 } from "@/lib/under-construction";
+import { ProjectFocusPicker } from "@/components/project-focus-picker";
 import { ProjectTaskDoneToggle } from "@/components/project-task-done-toggle";
 import { ProjectTaskSunToggle } from "@/components/project-task-sun-toggle";
 import { CustomBlockForm } from "@/components/custom-block-form";
@@ -85,14 +86,22 @@ export default async function DocketPage() {
   const skipDropLanding =
     cookieStore.get(SKIP_FIELD_NOTES_LANDING_COOKIE)?.value === "1";
 
-  const [counterItems, dayRow, dropItems, buildings, projects, routineChecked] =
-    await Promise.all([
+  const [
+    counterItems,
+    dayRow,
+    dropItems,
+    buildings,
+    projects,
+    routineChecked,
+    focusId,
+  ] = await Promise.all([
       getItemsByBox("COUNTER"),
       getDayInputs(date),
       getItemsByBox("DROP"),
       getBuildings(),
       getProjects(),
       getRoutineDay(date),
+      getProjectFocus(date),
     ]);
 
   // Anything in Field Notes → open there first (fresh session / login). Once you’ve
@@ -170,8 +179,18 @@ export default async function DocketPage() {
 
   const buildingOpts = buildings.map((b) => ({ key: b.key, label: b.label }));
 
-  const underConstruction = underConstructionGroups(projects, date);
-  const ucMinutes = underConstructionMinutes(underConstruction);
+  // Today's Project Focus: one project, Under Construction or Planning. A
+  // pick that has since been completed or deleted quietly drops off.
+  const focusChoices = projects
+    .filter((p) => p.phase === "building" || p.phase === "planning")
+    .sort(
+      (a, b) =>
+        Number(a.phase === "planning") - Number(b.phase === "planning") ||
+        a.title.localeCompare(b.title),
+    );
+  const focusProject = focusChoices.find((p) => p.id === focusId) ?? null;
+  const focus = focusProject ? projectFocusGroup(focusProject, date) : null;
+  const ucMinutes = focus ? underConstructionMinutes([focus]) : 0;
 
   // Evening-marked tasks are left out — this total is compared against the
   // hours left before End of Day, and evening tasks happen after that.
@@ -278,70 +297,73 @@ export default async function DocketPage() {
           emptyLabel="Nothing marked Today for Business & Creative Maintenance."
         />
         <div
-          className="border-paper-line/60 rounded-sm border p-4"
+          className="border-paper-line/60 rounded-sm border p-5 md:p-8"
           style={{ backgroundColor: "#3b82f61f" }}
         >
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="serif-h text-ink text-[18px]">
-              Currently Under Construction
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="serif-h text-ink text-[26px] md:text-[32px]">
+              Today&rsquo;s Project Focus
             </h2>
-            <span className="text-ink-mute shrink-0 font-mono text-[14px] tracking-wider tabular-nums">
+            <span className="text-ink-mute shrink-0 font-mono text-[16px] tracking-wider tabular-nums">
               {fmtHoursFromMinutes(ucMinutes)}h
             </span>
           </div>
-          {underConstruction.length === 0 ? (
-            <p className="text-ink-mute text-[13px]">
-              No projects are Under Construction right now.
-            </p>
-          ) : (
-            <div className="space-y-4">
-              {underConstruction.map((g) => (
-                <div key={g.projectId}>
-                  <Link
-                    href={`/project-plans/project/${g.projectId}`}
-                    className="text-ink hover:text-brass mb-2 block text-[16px] font-bold"
-                  >
-                    {buildingByKey.get(g.building)?.label ?? g.building}:{" "}
-                    {g.projectTitle}
-                  </Link>
-                  {g.tasks.length === 0 ? (
-                    <p className="text-ink-mute text-[12px]">
-                      No checked tasks — open the plan to check some off.
-                    </p>
-                  ) : (
-                    <div className="space-y-1.5">
-                      {g.tasks.map((t) => (
-                        <div
-                          key={t.taskId}
-                          className="bg-paper-panel/40 border-paper-line/60 flex min-w-0 items-center gap-3 rounded-sm border px-3 py-2"
-                        >
-                          <ProjectTaskDoneToggle
-                            projectId={g.projectId}
-                            taskId={t.taskId}
-                          />
-                          <ProjectTaskSunToggle
-                            projectId={g.projectId}
-                            taskId={t.taskId}
-                            initial={t.sun}
-                          />
-                          <span className="paper-task-title min-w-0 flex-1 truncate">
-                            {t.text}
-                          </span>
-                          <span className="text-ink-mute flex shrink-0 items-baseline justify-end gap-1 font-mono text-[11px] whitespace-nowrap tabular-nums">
-                            <EditableProjectTaskMinutes
-                              projectId={g.projectId}
-                              taskId={t.taskId}
-                              initial={t.minutes}
-                            />
-                            <span>min</span>
-                          </span>
-                        </div>
-                      ))}
+          <ProjectFocusPicker
+            value={focusProject?.id ?? null}
+            choices={focusChoices.map((p) => ({
+              id: p.id,
+              label: `${buildingByKey.get(p.building)?.label ?? "Uncategorized"} — ${p.title}${p.phase === "planning" ? " (Planning)" : ""}`,
+            }))}
+          />
+          {focus && focusProject ? (
+            <div className="mt-6">
+              <Link
+                href={`/project-plans/project/${focus.projectId}`}
+                className="text-ink hover:text-brass block text-[24px] leading-tight font-bold md:text-[30px]"
+              >
+                {buildingByKey.get(focus.building)?.label ?? focus.building}:{" "}
+                {focus.projectTitle}
+              </Link>
+              {focus.tasks.length === 0 ? (
+                <p className="text-ink-mute mt-3 text-[14px]">
+                  No checked tasks — open the plan to check some off.
+                </p>
+              ) : (
+                <div className="mt-4 space-y-2">
+                  {focus.tasks.map((t) => (
+                    <div
+                      key={t.taskId}
+                      className="bg-paper-panel/40 border-paper-line/60 flex min-w-0 items-center gap-3 rounded-sm border px-4 py-3"
+                    >
+                      <ProjectTaskDoneToggle
+                        projectId={focus.projectId}
+                        taskId={t.taskId}
+                      />
+                      <ProjectTaskSunToggle
+                        projectId={focus.projectId}
+                        taskId={t.taskId}
+                        initial={t.sun}
+                      />
+                      <span className="paper-task-title min-w-0 flex-1 truncate text-[17px]">
+                        {t.text}
+                      </span>
+                      <span className="text-ink-mute flex shrink-0 items-baseline justify-end gap-1 font-mono text-[12px] whitespace-nowrap tabular-nums">
+                        <EditableProjectTaskMinutes
+                          projectId={focus.projectId}
+                          taskId={t.taskId}
+                          initial={t.minutes}
+                        />
+                        <span>min</span>
+                      </span>
                     </div>
-                  )}
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
+          ) : (
+            <p className="text-ink-mute mt-4 text-[14px]">
+              Pick the one project you&rsquo;re focusing on today.
+            </p>
           )}
         </div>
       </div>

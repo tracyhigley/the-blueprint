@@ -44,6 +44,42 @@ export type UnderConstructionGroup = {
   tasks: UnderConstructionTask[];
 };
 
+// A project's checked tasks as Today rows — urgent first, then oldest.
+function checkedTasks(
+  p: Project,
+  today: string,
+  limit: number,
+): UnderConstructionTask[] {
+  return p.tasks
+    .filter((t) => t.onTaskList)
+    .sort(
+      (a, b) =>
+        Number(b.urgent) - Number(a.urgent) ||
+        a.createdAt.localeCompare(b.createdAt),
+    )
+    .slice(0, limit)
+    .map((t) => ({
+      taskId: t.id,
+      text: t.text,
+      minutes: t.minutes,
+      sun: t.todayDate === today,
+    }));
+}
+
+// Today's Project Focus card: the one chosen project (Under Construction or
+// Planning) with every checked task — no 3-task cap, it's the day's single focus.
+export function projectFocusGroup(
+  p: Project,
+  today: string,
+): UnderConstructionGroup {
+  return {
+    projectId: p.id,
+    projectTitle: p.title,
+    building: p.building,
+    tasks: checkedTasks(p, today, Infinity),
+  };
+}
+
 export function underConstructionGroups(
   projects: Project[],
   today: string, // YYYY-MM-DD — a task's ☀ only counts on the day it was set
@@ -67,20 +103,7 @@ export function underConstructionGroups(
       projectId: p.id,
       projectTitle: p.title,
       building: p.building,
-      tasks: p.tasks
-        .filter((t) => t.onTaskList)
-        .sort(
-          (a, b) =>
-            Number(b.urgent) - Number(a.urgent) ||
-            a.createdAt.localeCompare(b.createdAt),
-        )
-        .slice(0, UNDER_CONSTRUCTION_TASK_LIMIT)
-        .map((t) => ({
-          taskId: t.id,
-          text: t.text,
-          minutes: t.minutes,
-          sun: t.todayDate === today,
-        })),
+      tasks: checkedTasks(p, today, UNDER_CONSTRUCTION_TASK_LIMIT),
     }));
 }
 
