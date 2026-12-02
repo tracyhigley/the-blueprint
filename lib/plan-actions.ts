@@ -17,6 +17,11 @@ import { getBuildings } from "@/lib/categories";
 import { getProjects } from "@/lib/projects";
 import { projectsToCsv } from "@/lib/projects-csv";
 import {
+  MONTH_PICK_LIMIT,
+  monthKey,
+  normalizeMonthPicks,
+} from "@/lib/month-picks";
+import {
   countSlots,
   normalizeDay,
   normalizePlan,
@@ -190,6 +195,39 @@ export async function saveTenDayPlanDay(date: string, day: PlanDay) {
     .upsert({ blueprint_id: blueprintId, ten_day_plan: next });
   if (error) throw new Error(error.message);
   revalidatePath("/ten-day-plan");
+}
+
+// ─── This Month picks (settings.month_picks) ────────────────────────────────
+// Read-modify-write on the single settings row, like the 10-Day Plan above.
+
+export async function setMonthPick(projectId: string, on: boolean) {
+  const { sb } = await requireUser();
+  const blueprintId = await currentBlueprintId();
+  if (!blueprintId) throw new Error("No blueprint");
+  const month = monthKey(todayYmd());
+  const { data } = await sb
+    .from("settings")
+    .select("month_picks")
+    .eq("blueprint_id", blueprintId)
+    .maybeSingle();
+  const current = normalizeMonthPicks(data?.month_picks, month);
+  let ids = current.filter((id) => id !== projectId);
+  if (on) {
+    if (current.length >= MONTH_PICK_LIMIT && !current.includes(projectId)) {
+      throw new Error("You already have 3 — remove one first.");
+    }
+    const projects = await getProjects();
+    const p = projects.find((x) => x.id === projectId);
+    if (!p || (p.phase !== "building" && p.phase !== "planning")) {
+      throw new Error("Only Under Construction or Planning projects can be picked.");
+    }
+    ids = current.includes(projectId) ? current : [...current, projectId];
+  }
+  const { error } = await sb
+    .from("settings")
+    .upsert({ blueprint_id: blueprintId, month_picks: { month, ids } });
+  if (error) throw new Error(error.message);
+  revalidatePath("/this-month");
 }
 
 // ─── Spreadsheet download (All Plans page) ──────────────────────────────────

@@ -37,6 +37,13 @@ export function buildItems(fiftyFdHref: string): NavItem[] {
       button: true,
     },
     {
+      href: "/this-month",
+      label: "THIS MONTH",
+      hint: "g m",
+      match: (p) => p.startsWith("/this-month"),
+      button: true,
+    },
+    {
       href: "/maint-tasks",
       label: "MAINT TASKS",
       hint: "g c",

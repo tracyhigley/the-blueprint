@@ -2,6 +2,7 @@
 // projects" — separate from items, deliberately outside the daily engine.
 
 import { supabaseServer } from "./supabase/server";
+import { normalizeMonthPicks } from "./month-picks";
 import { normalizePlan, type TenDayPlan } from "./ten-day-plan";
 import type {
   ProjectPhase,
@@ -161,4 +162,15 @@ export async function getTenDayPlan(): Promise<TenDayPlan> {
     .select("ten_day_plan")
     .maybeSingle();
   return normalizePlan(data?.ten_day_plan);
+}
+
+// Project ids picked on the This Month page for the given month ("YYYY-MM").
+export async function getMonthPicks(month: string): Promise<string[]> {
+  if (!envReady()) return [];
+  const sb = await supabaseServer();
+  const { data } = await sb
+    .from("settings")
+    .select("month_picks")
+    .maybeSingle();
+  return normalizeMonthPicks(data?.month_picks, month);
 }
