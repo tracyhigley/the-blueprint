@@ -63,6 +63,13 @@ function sumMinutes(items: Item[]): number {
   return items.reduce((sum, item) => sum + (item.minutes ?? 0), 0);
 }
 
+// "2 hrs, 15 minutes" for the section headings' Today counter.
+function formatHrsMin(totalMinutes: number): string {
+  const hrs = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  return `${hrs} ${hrs === 1 ? "hr" : "hrs"}, ${mins} ${mins === 1 ? "minute" : "minutes"}`;
+}
+
 function formatMinutesShort(totalMinutes: number): string {
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
@@ -132,6 +139,24 @@ export default async function CounterPage({
   const todayMinutes = sumMinutes(
     all.filter((it) => (it.todayOrder ?? null) !== null),
   );
+
+  // Per-section Today vs. total, from the unfiltered list so the numbers
+  // don't shift when a filter is applied.
+  const sectionStats: Record<string, string> = {};
+  const sectionTotals: Record<string, { today: number; total: number }> = {};
+  for (const g of buildCounterGroups(all, buildings)) {
+    const key = pageSectionFor(g.key);
+    const t = (sectionTotals[key] ??= { today: 0, total: 0 });
+    t.total += sumMinutes(g.items);
+    t.today += sumMinutes(
+      g.items.filter((it) => (it.todayOrder ?? null) !== null),
+    );
+  }
+  for (const [key, t] of Object.entries(sectionTotals)) {
+    if (key === "urgent") continue;
+    sectionStats[key] =
+      `Today: ${formatHrsMin(t.today)} out of ${formatHrsMin(t.total)}`;
+  }
 
   const boxOpts = buildings.map((b) => ({ key: b.key, label: b.label }));
   const counterGroups: CounterSectionGroup[] = buildCounterGroups(
@@ -247,6 +272,7 @@ export default async function CounterPage({
               .map((g) => `${g.key}:${g.items.map((i) => i.id).join(",")}`)
               .join("|")}
             groups={counterGroups}
+            sectionStats={sectionStats}
           />
         )}
       </div>

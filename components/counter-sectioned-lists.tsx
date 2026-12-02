@@ -30,12 +30,15 @@ export function CounterSectionedLists({
   groups: initialGroups,
   listKey,
   syncSignature,
+  sectionStats,
 }: {
   groups: CounterSectionGroup[];
   /** Filter / area — remount client buckets when the user changes filters. */
   listKey: string;
   /** Id order per section from the server; when it changes, sync local state. */
   syncSignature: string;
+  /** Optional per-section note shown on the heading line, keyed by section key. */
+  sectionStats?: Record<string, string>;
 }) {
   const [groups, setGroups] = useState(initialGroups);
   const [, startTransition] = useTransition();
@@ -71,14 +74,21 @@ export function CounterSectionedLists({
         return (
           <Fragment key={g.key}>
             {startsSection ? (
-              <h2
+              <div
                 className={clsx(
-                  "serif-h border-paper-line text-brass border-b-2 pb-2 text-[26px] leading-tight md:text-[30px]",
+                  "border-paper-line flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b-2 pb-2",
                   i > 0 && "!mt-12",
                 )}
               >
-                {g.section!.title}
-              </h2>
+                <h2 className="serif-h text-brass text-[26px] leading-tight md:text-[30px]">
+                  {g.section!.title}
+                </h2>
+                {sectionStats?.[g.section!.key] ? (
+                  <span className="text-ink-mute font-mono text-[12px] tracking-wider tabular-nums">
+                    {sectionStats[g.section!.key]}
+                  </span>
+                ) : null}
+              </div>
             ) : null}
             <section
               aria-labelledby={
