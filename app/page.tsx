@@ -33,6 +33,7 @@ import { TodayUrgentToggle } from "@/components/today-urgent-toggle";
 import { AreaPill } from "@/components/area-pill";
 import { BuildingTag } from "@/components/building-tag";
 import { EditableText } from "@/components/editable-text";
+import { ItemNotes } from "@/components/item-notes";
 import { EditableProjectTaskMinutes } from "@/components/editable-project-task-minutes";
 import type { DayInputs } from "@/lib/types";
 import { fmtHoursFromMinutes } from "@/lib/format-hours";
@@ -69,6 +70,7 @@ const DAY_GREETINGS = [
 type TodayRow = {
   itemId: string;
   title: string;
+  notes?: string | null;
   minutes: number | null;
   evening: boolean;
   urgent: boolean;
@@ -153,6 +155,7 @@ export default async function DocketPage() {
     const row: TodayRow = {
       itemId: it.id,
       title: it.title,
+      notes: it.notes ?? null,
       minutes: it.minutes ?? null,
       evening: !!it.evening,
       urgent: !!it.urgent,
@@ -449,7 +452,7 @@ function TodayRowContent({
   buildingOpts: { key: string; label: string }[];
 }) {
   return (
-    <div className="bg-paper-panel/40 border-paper-line/60 flex min-w-0 items-center gap-3 rounded-sm border px-3 py-2">
+    <div className="bg-paper-panel/40 border-paper-line/60 relative flex min-w-0 items-center gap-3 rounded-sm border px-3 py-2">
       <TodayDoneToggle itemId={row.itemId} />
       <TodayEveningToggle itemId={row.itemId} initial={row.evening} />
       <TodayUrgentToggle itemId={row.itemId} initial={row.urgent} />
@@ -479,6 +482,7 @@ function TodayRowContent({
           {ROUTINE_LOG_LINKS[row.tag].label} →
         </Link>
       ) : null}
+      <ItemNotes notes={row.notes} />
       <span className="text-ink-mute flex shrink-0 items-baseline justify-end gap-1 font-mono text-[11px] whitespace-nowrap tabular-nums">
         {row.projectId && row.taskId ? (
           <EditableProjectTaskMinutes

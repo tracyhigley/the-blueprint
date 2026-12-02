@@ -6,6 +6,7 @@ import { hardDeleteItem, triageDropItem } from "@/lib/actions";
 import { EditableText } from "@/components/editable-text";
 import { FlagIcon, type FlagKind } from "@/components/flag-icons";
 import { Kbd } from "@/components/kbd";
+import { LinkifiedText } from "@/components/linkified-text";
 import { useShortcut } from "@/lib/shortcuts";
 import type { Box, Destination } from "@/lib/categories";
 import type { Item } from "@/lib/types";
@@ -383,30 +384,5 @@ function FlagToggle({
     >
       <FlagIcon kind={kind} filled={on} size={12} />
     </button>
-  );
-}
-
-// Turns bare https:// links in plain text into clickable links (new tab).
-// React escapes everything else.
-function LinkifiedText({ text }: { text: string }) {
-  const parts = text.split(/(https?:\/\/[^\s]+)/g);
-  return (
-    <>
-      {parts.map((part, i) =>
-        /^https?:\/\//.test(part) ? (
-          <a
-            key={i}
-            href={part}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-brass hover:underline"
-          >
-            {part}
-          </a>
-        ) : (
-          <span key={i}>{part}</span>
-        ),
-      )}
-    </>
   );
 }

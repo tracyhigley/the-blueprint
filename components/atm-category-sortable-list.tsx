@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import { AreaPill } from "@/components/area-pill";
 import { EditableText } from "@/components/editable-text";
+import { ItemNotes } from "@/components/item-notes";
 import { AtmPickButton } from "@/components/atm-pick-button";
 import { DeleteItemButton } from "@/components/delete-item-button";
 import { SortableList, type SortableItem } from "@/components/sortable-list";
@@ -25,7 +26,7 @@ export function AtmCategorySortableList({
         <div
           title={[it.energy, it.title].filter(Boolean).join(" · ") || undefined}
           className={clsx(
-            "flex items-center gap-3 rounded-sm border bg-paper-panel/40 px-3 py-2 transition",
+            "relative flex items-center gap-3 rounded-sm border bg-paper-panel/40 px-3 py-2 transition",
             picked ? "border-brass/40" : "border-paper-line/60",
           )}
         >
@@ -49,6 +50,7 @@ export function AtmCategorySortableList({
             )}
             placeholder="(no title)"
           />
+          <ItemNotes notes={it.notes} />
           <span className="flex shrink-0 items-baseline justify-end gap-1 whitespace-nowrap font-mono text-[11px] text-ink-mute tabular-nums">
             <EditableText
               itemId={it.id}

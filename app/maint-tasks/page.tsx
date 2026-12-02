@@ -5,6 +5,7 @@ import { getItemsByBox } from "@/lib/data";
 import { getBuildings } from "@/lib/categories";
 import { buildCounterGroups, UNASSIGNED_AREA_KEY } from "@/lib/counter-groups";
 import { EditableText, EditableFlag } from "@/components/editable-text";
+import { ItemNotes } from "@/components/item-notes";
 import { AreaPill } from "@/components/area-pill";
 import { NewCounterItemRow } from "@/components/new-counter-item-row";
 import {
@@ -289,7 +290,7 @@ function CounterRow({
   return (
     <div
       className={clsx(
-        "bg-paper-panel/40 flex min-w-0 items-start gap-3 rounded-sm border px-3 py-2 transition",
+        "bg-paper-panel/40 relative flex min-w-0 items-start gap-3 rounded-sm border px-3 py-2 transition",
         onToday
           ? "border-brass/40"
           : item.urgent
@@ -321,6 +322,7 @@ function CounterRow({
             )}
             placeholder="(no title)"
           />
+          <ItemNotes notes={item.notes} />
           <span className="text-ink-mute flex shrink-0 items-baseline justify-end gap-1 font-mono text-[11px] whitespace-nowrap tabular-nums">
             <EditableText
               itemId={item.id}
